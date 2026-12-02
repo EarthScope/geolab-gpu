@@ -418,6 +418,27 @@ RUN mkdir -p "/home/${NB_USER}/.cache" \
 
 USER ${NB_USER}
 
+# Test the finished image as the last build step, so a package that
+# installed but doesn't load, a location tool that builds but gives
+# wrong answers, or a dropped security fix fails the build instead of
+# shipping. test_notebook.py is the pytest version of
+# test_notebook.ipynb, and the parent's ONBUILD step copied it to
+# ${HOME} with the rest of this folder. A build has no GPU, so its
+# test_gpu tests skip; run them on a GPU host with
+#   docker run --rm --gpus all -e GEOLAB_REQUIRE_GPU=1 <image> \
+#       python -m pytest -p no:cacheprovider -ra test_notebook.py
+# The tests run in a throwaway home and working directory, deleted
+# afterwards whether they pass or not: pytest creates __pycache__ next
+# to the test file, and the packages under test create config/cache
+# dirs in $HOME on first use (~/.config/dask, ~/.cupy, ~/.gmt,
+# ~/.seisbench, ...), none of which belong in the image.
+RUN test_home=$(mktemp -d) \
+    && cp "${HOME}/test_notebook.py" "${test_home}/" \
+    && cd "${test_home}" \
+    && HOME="${test_home}" PYTHONDONTWRITEBYTECODE=1 \
+       python -m pytest -p no:cacheprovider -ra test_notebook.py; \
+    status=$?; cd / && rm -rf "${test_home}"; exit ${status}
+
 # Default command for standalone use. JupyterHub spawning passes
 # its own command (jupyterhub-singleuser), which start respects.
 CMD ["jupyter", "lab", "--ip=0.0.0.0", "--no-browser"]

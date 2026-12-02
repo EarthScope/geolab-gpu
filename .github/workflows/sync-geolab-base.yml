@@ -1,0 +1,91 @@
+# Applies geolab-base changes (geolab-base/ in EarthScope/GeoLab) to
+# geolab-gpu's Dockerfile, apt.txt, environment.yml, and
+# requirements.txt with tools/sync_geolab_base.py, regenerates
+# conda-lock.yml if environment.yml changed, and opens a pull request.
+# Runs weekly, or on demand from the Actions tab. See "Keeping in sync
+# with geolab-base" in geolab-gpu/README.md.
+#
+# The pull request step needs "Allow GitHub Actions to create and
+# approve pull requests" (Settings > Actions > General).
+name: Sync with geolab-base
+
+on:
+  schedule:
+    - cron: "0 15 * * 1"  # Mondays, 15:00 UTC
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: geolab-base branch, tag, or commit in EarthScope/GeoLab
+        default: main
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Full history, so the commit last synced (tools/geolab-base-ref)
+      # is there to merge from.
+      - uses: actions/checkout@v4
+        with:
+          repository: EarthScope/GeoLab
+          ref: ${{ inputs.ref || 'main' }}
+          fetch-depth: 0
+          path: .geolab-base-src
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The conda-lock version the current conda-lock.yml was made with.
+      # It downloads micromamba itself to solve the environment.
+      - run: pip install conda-lock==4.0.2
+
+      # Exit status 2 (conflicts) still opens a draft pull request with
+      # the conflict markers; 1 (error) fails the job.
+      - name: Sync
+        id: sync
+        run: |
+          set +e
+          python tools/sync_geolab_base.py --base-repo .geolab-base-src --ref HEAD --lock
+          status=$?
+          if [ "$status" -eq 1 ]; then exit 1; fi
+          exit 0
+
+      # Does nothing if the sync changed no files.
+      - uses: peter-evans/create-pull-request@v7
+        with:
+          branch: sync/geolab-base
+          add-paths: |
+            geolab-gpu/Dockerfile
+            geolab-gpu/apt.txt
+            geolab-gpu/environment.yml
+            geolab-gpu/requirements.txt
+            geolab-gpu/conda-lock.yml
+            tools/geolab-base-ref
+          commit-message: Sync with geolab-base ${{ steps.sync.outputs.short }}
+          title: >-
+            Sync with geolab-base ${{ steps.sync.outputs.short }}${{
+            steps.sync.outputs.conflicts && ' (conflicts)' || '' }}
+          draft: ${{ steps.sync.outputs.conflicts != '' }}
+          body: |
+            Applies the geolab-base changes in EarthScope/GeoLab
+            [${{ steps.sync.outputs.old }}...${{ steps.sync.outputs.new }}](https://github.com/EarthScope/GeoLab/compare/${{ steps.sync.outputs.old }}...${{ steps.sync.outputs.new }})
+            to geolab-gpu, with `tools/sync_geolab_base.py`.
+
+            - Merged: ${{ steps.sync.outputs.changed || 'none' }}
+            - Conflicts: ${{ steps.sync.outputs.conflicts || 'none' }}
+
+            Before merging:
+            - [ ] Resolve any conflict markers. If environment.yml had
+                  conflicts, regenerate conda-lock.yml afterwards (see
+                  "Keeping in sync with geolab-base" in geolab-gpu/README.md).
+            - [ ] Check that the changes don't clash with the GPU pins
+                  (torch, numpy, scikit-learn) in environment.yml and
+                  requirements.txt.
+            - [ ] Build the image and run test_notebook.ipynb on a GPU host.
+            - [ ] Update geolab-gpu/CHANGELOG.md and the version.

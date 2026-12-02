@@ -8,6 +8,14 @@ All notable changes to this project will be documented in this file.
 
 - initial geolab-gpu image, based on the geolab-base 0.10.2 configuration: its environment.yml, requirements.txt, and apt.txt are the base for this image's (including s3fs>=2026.9.0 and the vim apt package), plus the GPU, ML, and seismic location additions below
 - add the s3fs >= 2026.9.0 check from geolab-base 0.10.2 to test_notebook.ipynb
+- add test_notebook.py, the tests from test_notebook.ipynb for pytest, run as the last step of the Dockerfile so a failing test fails the build; its GPU tests skip during the build (no GPU) and run with `docker run --gpus all`, failing instead of skipping with GEOLAB_REQUIRE_GPU=1
+- test_notebook.ipynb and test_notebook.py share one package list: CHECKS in test_notebook.py, which each notebook section runs with test_helpers.run_section()
+- test_notebook.ipynb runs the location-tool functional tests (REAL, NLLoc, hypoDD, velest, hyp1.40) from FUNCTIONAL in test_notebook.py with test_helpers.run_functional(), instead of its own copies
+- test_notebook.ipynb runs the security and GPU compute checks from SECURITY and GPU in test_notebook.py, with test_helpers.run_security() and run_gpu(), so the notebook no longer has test code of its own; the GPU results now also appear in the summary table
+- pin aiobotocore=2.25.1 in environment.yml: earthscope-sdk's aioboto3 dependency pins it exactly, so pip was downgrading conda's aiobotocore, boto3, botocore, s3transfer, multidict and wrapt during the requirements.txt step; conda now installs the versions pip needs and pip replaces no conda package
+- pin numpy/scipy's BLAS to OpenBLAS (libblas=*=*openblas) in environment.yml: unpinned, conda-lock switched to MKL, adding several hundred MB and a second OpenMP runtime alongside torch's
+- regenerate conda-lock.yml: 59 minor version updates (e.g. obspy 1.5.2, dascore 0.1.25, jupyterlab 4.6.6, jupyterhub 6.2.0, folium 1.0.0) besides the boto stack above
+- the CLI checks run in a temporary directory, so ph2dt's ph2dt.log no longer ends up in the working directory (the home directory, in the image)
 - bake in NVIDIA userspace driver (nvidia-utils/libnvidia-compute, NVIDIA_DRIVER_VERSION build arg, default 580)
 - `--build-arg NVIDIA_DRIVER_VERSION=none` leaves the driver out, so the image runs on any host driver >= 560.28.03 that the NVIDIA Container Toolkit mounts at runtime (e.g. a Kubernetes cluster with mixed or changing drivers)
 - the driver step fails the build if NVIDIA_DRIVER_VERSION names a transitional Ubuntu package (535, 550, 570, 575, 590, 610 at the time of writing), which would otherwise silently install a different branch (e.g. 570 installs 580); it also prints the exact driver version installed

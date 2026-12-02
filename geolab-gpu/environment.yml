@@ -24,12 +24,26 @@ dependencies:
   - fsspec
   - obstore
   - s3fs>=2026.9.0
+  # =2.25.1: earthscope-sdk (requirements.txt) needs aioboto3, whose
+  # newest release (15.5.0) pins aiobotocore==2.25.1 exactly. Without
+  # this, conda installs aiobotocore 3.x and a matching newer
+  # boto3/botocore/s3transfer/multidict/wrapt, and pip then downgrades
+  # all six during the requirements.txt step, mixing conda and pip
+  # installs. Pinning it here makes conda choose the versions pip needs.
+  # Lift this once aioboto3 allows aiobotocore 3.
+  - aiobotocore=2.25.1
   # --- Array / data ---
   # <2.5: numba-cuda (requirements.txt) calls np.row_stack, which numpy
   # 2.5 removed, so compiling any CUDA kernel fails with "module 'numpy'
   # has no attribute 'row_stack'" (still unfixed in numba-cuda 0.30.4
   # and its main branch). Lift this once numba-cuda drops row_stack.
   - numpy>=2.0,<2.5
+  # OpenBLAS, not MKL, for numpy/scipy's BLAS/LAPACK. Unpinned, solvers
+  # pick either one (micromamba chose OpenBLAS, conda-lock MKL from the
+  # same file), and MKL adds several hundred MB plus LLVM's OpenMP
+  # runtime alongside the GNU OpenMP that torch's pip wheel loads; two
+  # OpenMP runtimes in one process can crash or oversubscribe threads.
+  - libblas=*=*openblas
   - scipy
   - pandas
   - polars
