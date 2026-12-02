@@ -437,7 +437,7 @@ The script exits with 0 when the files are up to date or merged cleanly, 2 when 
 
 ### Syncing with GitHub Actions
 
-`.github/workflows/sync-geolab-base.yml` runs the same script every Monday (and on demand from the Actions tab, for any branch, tag, or commit of EarthScope/GeoLab), regenerates `conda-lock.yml` if needed, and opens a pull request from the `sync/geolab-base` branch. If there are conflicts, the pull request is a draft with the conflict markers in it. It only runs once this repository is on GitHub, and the pull request step needs **Allow GitHub Actions to create and approve pull requests** (Settings > Actions > General).
+`.github/workflows/sync-geolab-base.yml` runs the same script every Monday (and on demand from the Actions tab, for any branch, tag, or commit of EarthScope/GeoLab), regenerates `conda-lock.yml` if needed, and pushes the result to a `sync/geolab-base-<commit>` branch, one per geolab-base commit. If there are conflicts, the conflict markers are in that branch. It doesn't open a pull request, because the EarthScope enterprise doesn't allow GitHub Actions to create them. Instead, the run's summary page (Actions tab → the run) has an **Open a pull request** link for the branch, plus the title and checklist to paste into it. A branch that already exists is never overwritten, so it's safe to resolve conflicts on it. If nothing changed in geolab-base, the run pushes nothing.
 
 Before merging a sync, check that the new `geolab-base` packages don't clash with the GPU pins (`torch`, `numpy`, `scikit-learn`), build the image and run `test_notebook.ipynb` on a GPU host, and update `CHANGELOG.md` and the version.
 
@@ -607,7 +607,7 @@ python -m pip index versions #PackageName (e.g., seisbench)
 | Add a pip association/location package | `requirements.txt` (check it's not on conda-forge first) |
 | Add a source-built association/location tool | `Dockerfile`, the `RUN` block that builds REAL/NonLinLoc/HypoDD/HypoInverse |
 | Check the association/location tools installed | Run the `## Phase association & location` cell in `test_notebook.ipynb` |
-| Pick up a new geolab-base release | `python tools/sync_geolab_base.py --base-repo ../GeoLab --ref origin/main --lock`, or the weekly sync pull request (see [Keeping in sync with geolab-base](#keeping-in-sync-with-geolab-base)) |
+| Pick up a new geolab-base release | `python tools/sync_geolab_base.py --base-repo ../GeoLab --ref origin/main --lock`, or the branch the weekly sync pushes (see [Keeping in sync with geolab-base](#keeping-in-sync-with-geolab-base)) |
 
 ## Getting a Personal Access Token (for GHCR)
 

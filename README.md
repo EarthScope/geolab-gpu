@@ -83,7 +83,7 @@ git -C ../GeoLab fetch origin
 python tools/sync_geolab_base.py --base-repo ../GeoLab --ref origin/main --lock
 ```
 
-`.github/workflows/sync-geolab-base.yml` runs the same sync weekly on GitHub and opens a pull request. See "Keeping in sync with geolab-base" in `geolab-gpu/README.md` for how conflicts are handled.
+`.github/workflows/sync-geolab-base.yml` runs the same sync weekly on GitHub and pushes the result to a `sync/geolab-base-<commit>` branch, with a link to open a pull request from it in the run's summary. See "Keeping in sync with geolab-base" in `geolab-gpu/README.md` for how conflicts are handled.
 
 ## Repository layout
 

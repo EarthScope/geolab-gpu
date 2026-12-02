@@ -1,12 +1,15 @@
 # Applies geolab-base changes (geolab-base/ in EarthScope/GeoLab) to
 # geolab-gpu's Dockerfile, apt.txt, environment.yml, and
 # requirements.txt with tools/sync_geolab_base.py, regenerates
-# conda-lock.yml if environment.yml changed, and opens a pull request.
-# Runs weekly, or on demand from the Actions tab. See "Keeping in sync
-# with geolab-base" in geolab-gpu/README.md.
+# conda-lock.yml if environment.yml changed, and pushes the result to a
+# sync/geolab-base-<commit> branch. Runs weekly, or on demand from the
+# Actions tab. See "Keeping in sync with geolab-base" in
+# geolab-gpu/README.md.
 #
-# The pull request step needs "Allow GitHub Actions to create and
-# approve pull requests" (Settings > Actions > General).
+# It doesn't open a pull request: the EarthScope enterprise doesn't
+# allow GitHub Actions to create them. Instead the run's summary page
+# has a link that opens one from the pushed branch, with a checklist to
+# paste into it.
 name: Sync with geolab-base
 
 on:
@@ -20,7 +23,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   sync:
@@ -45,8 +47,8 @@ jobs:
       # It downloads micromamba itself to solve the environment.
       - run: pip install conda-lock==4.0.2
 
-      # Exit status 2 (conflicts) still opens a draft pull request with
-      # the conflict markers; 1 (error) fails the job.
+      # Exit status 2 (conflicts) still pushes a branch, with the
+      # conflict markers in it; 1 (error) fails the job.
       - name: Sync
         id: sync
         run: |
@@ -56,36 +58,66 @@ jobs:
           if [ "$status" -eq 1 ]; then exit 1; fi
           exit 0
 
-      # Does nothing if the sync changed no files.
-      - uses: peter-evans/create-pull-request@v7
-        with:
-          branch: sync/geolab-base
-          add-paths: |
-            geolab-gpu/Dockerfile
-            geolab-gpu/apt.txt
-            geolab-gpu/environment.yml
-            geolab-gpu/requirements.txt
-            geolab-gpu/conda-lock.yml
-            tools/geolab-base-ref
-          commit-message: Sync with geolab-base ${{ steps.sync.outputs.short }}
-          title: >-
-            Sync with geolab-base ${{ steps.sync.outputs.short }}${{
-            steps.sync.outputs.conflicts && ' (conflicts)' || '' }}
-          draft: ${{ steps.sync.outputs.conflicts != '' }}
-          body: |
-            Applies the geolab-base changes in EarthScope/GeoLab
-            [${{ steps.sync.outputs.old }}...${{ steps.sync.outputs.new }}](https://github.com/EarthScope/GeoLab/compare/${{ steps.sync.outputs.old }}...${{ steps.sync.outputs.new }})
-            to geolab-gpu, with `tools/sync_geolab_base.py`.
+      # One branch per geolab-base commit. A branch that already exists
+      # (the same commit synced before) is never overwritten, so work
+      # someone has started on it, such as resolving conflicts, is safe.
+      - name: Push sync branch
+        env:
+          OLD: ${{ steps.sync.outputs.old }}
+          NEW: ${{ steps.sync.outputs.new }}
+          SHORT: ${{ steps.sync.outputs.short }}
+          CHANGED: ${{ steps.sync.outputs.changed }}
+          CONFLICTS: ${{ steps.sync.outputs.conflicts }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          paths=(geolab-gpu/Dockerfile geolab-gpu/apt.txt geolab-gpu/environment.yml
+                 geolab-gpu/requirements.txt geolab-gpu/conda-lock.yml tools/geolab-base-ref)
+          if [ -z "$(git status --porcelain -- "${paths[@]}")" ]; then
+            echo "Already in sync with geolab-base ${NEW:0:8}; nothing to push." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
 
-            - Merged: ${{ steps.sync.outputs.changed || 'none' }}
-            - Conflicts: ${{ steps.sync.outputs.conflicts || 'none' }}
+          branch="sync/geolab-base-$SHORT"
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            echo "Branch \`$branch\` already exists; left as it is." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::$branch already exists; not overwritten"
+            exit 0
+          fi
 
-            Before merging:
-            - [ ] Resolve any conflict markers. If environment.yml had
-                  conflicts, regenerate conda-lock.yml afterwards (see
-                  "Keeping in sync with geolab-base" in geolab-gpu/README.md).
-            - [ ] Check that the changes don't clash with the GPU pins
-                  (torch, numpy, scikit-learn) in environment.yml and
-                  requirements.txt.
-            - [ ] Build the image and run test_notebook.ipynb on a GPU host.
-            - [ ] Update geolab-gpu/CHANGELOG.md and the version.
+          title="Sync with geolab-base $SHORT${CONFLICTS:+ (conflicts)}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -- "${paths[@]}"
+          git commit -q -m "$title"
+          git push origin "$branch"
+
+          url="https://github.com/$REPO/compare/$BASE...$branch?expand=1"
+          echo "::notice title=Pushed $branch::Open a pull request: $url"
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ## $title
+
+          Pushed \`$branch\`. **[Open a pull request]($url)** with the title
+          above and the text below.
+
+          ---
+
+          Applies the geolab-base changes in EarthScope/GeoLab
+          [${OLD:0:8}...${NEW:0:8}](https://github.com/EarthScope/GeoLab/compare/$OLD...$NEW)
+          to geolab-gpu, with \`tools/sync_geolab_base.py\`.
+
+          - Merged: ${CHANGED:-none}
+          - Conflicts: ${CONFLICTS:-none}
+
+          Before merging:
+          - [ ] Resolve any conflict markers. If environment.yml had
+                conflicts, regenerate conda-lock.yml afterwards (see
+                "Keeping in sync with geolab-base" in geolab-gpu/README.md).
+          - [ ] Check that the changes don't clash with the GPU pins
+                (torch, numpy, scikit-learn, aiobotocore) in environment.yml
+                and requirements.txt.
+          - [ ] Build the image (its test step must pass), and run the GPU
+                tests on a GPU host.
+          - [ ] Update geolab-gpu/CHANGELOG.md and the version.
+          EOF
