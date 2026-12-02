@@ -6,6 +6,8 @@
 # Actions tab. See "Keeping in sync with geolab-base" in
 # geolab-gpu/README.md.
 #
+# Nothing is pushed when none of the synced files changed.
+#
 # It doesn't open a pull request: the EarthScope enterprise doesn't
 # allow GitHub Actions to create them. Instead the run's summary page
 # has a link that opens one from the pushed branch, with a checklist to
@@ -75,6 +77,14 @@ jobs:
                  geolab-gpu/requirements.txt geolab-gpu/conda-lock.yml tools/geolab-base-ref)
           if [ -z "$(git status --porcelain -- "${paths[@]}")" ]; then
             echo "Already in sync with geolab-base ${NEW:0:8}; nothing to push." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # geolab-base moved but none of the synced files changed (e.g.
+          # GeoLab commits elsewhere): only tools/geolab-base-ref would be
+          # updated. Skip it rather than push a branch for that alone; the
+          # next real sync still merges everything since the recorded commit.
+          if [ -z "$CHANGED" ]; then
+            echo "geolab-base moved to ${NEW:0:8}, but none of the synced files changed; nothing to push." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
