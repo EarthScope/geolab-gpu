@@ -55,11 +55,11 @@ From the `geolab-gpu` folder:
 ```shell
 cd geolab-gpu
 docker build --platform linux/amd64 \
- --build-arg GEOLAB_VERSION=0.1.0 \
- --tag geolab-gpu:0.1.0 .
+ --build-arg GEOLAB_VERSION=0.10.2 \
+ --tag geolab-gpu:0.10.2 .
 ```
 
-- `GEOLAB_VERSION` is required (the build fails without it) and is recorded in the image; use the same version as the tag.
+- `GEOLAB_VERSION` is required (the build fails without it) and is recorded in the image; use the same version as the tag. Official builds take it from `GEOLAB_VERSION` in `.gitlab-ci.yml`: the version of the geolab-base release this image is synced with, which is also the release tag.
 - `--platform linux/amd64` is required: the NVIDIA and CUDA packages only exist for it.
 - No GPU is needed to build. The build compiles several tools from source, so it takes a while.
 - Optional build arguments: `NVIDIA_DRIVER_VERSION` (default `580`, or `none`), `TORCH_CUDA_ARCH_LIST` (default `7.5`), `CUDA_TOOLKIT_VERSION` (default `12.6`), `IMAGE_TITLE`, and `IMAGE_AUTHORS`.
@@ -93,5 +93,5 @@ The script clones EarthScope/GeoLab from GitHub itself; `--ref` picks another br
 | `geolab-gpu/` | The image: `Dockerfile`, package lists (`environment.yml`, `conda-lock.yml`, `virtual-packages.yml`, `requirements.txt`, `apt.txt`), `start` (the container's entrypoint), tests (`test_notebook.ipynb`, `test_helpers.py`, `test_gpu.py`), `CHANGELOG.md`, and the full guide (`README.md`). The build copies this whole folder into the image. |
 | `tools/` | The `geolab-base` sync script and its state, kept outside `geolab-gpu/` so they don't end up in the image. |
 | `.github/workflows/` | The weekly `geolab-base` sync. |
-| `.gitlab-ci.yml` | EarthScope's CI configuration that builds and publishes the image, including the release version (`GEOLAB_VERSION`). |
+| `.gitlab-ci.yml` | EarthScope's CI configuration that builds and publishes the image. `GEOLAB_VERSION` there is both the version built into the image and its release tag, and matches the geolab-base version. |
 | `.github/CODEOWNERS` | Who reviews changes. |

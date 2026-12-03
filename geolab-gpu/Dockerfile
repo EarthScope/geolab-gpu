@@ -69,7 +69,7 @@
 #   docker build --platform linux/amd64 \
 #   --build-arg IMAGE_TITLE=my-geolab-gpu-image \
 #   --build-arg IMAGE_AUTHORS=you@university.edu \
-#   --build-arg GEOLAB_VERSION=0.1.0 \
+#   --build-arg GEOLAB_VERSION=0.10.2 \
 #   --build-arg NVIDIA_DRIVER_VERSION=580 \
 #   --build-arg TORCH_CUDA_ARCH_LIST="7.5" \
 #   -t my-geolab-gpu-image .

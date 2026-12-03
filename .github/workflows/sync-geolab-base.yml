@@ -129,5 +129,7 @@ jobs:
                 and requirements.txt.
           - [ ] Build the image (its test step must pass), and run the GPU
                 tests on a GPU host.
-          - [ ] Update geolab-gpu/CHANGELOG.md and the version.
+          - [ ] If geolab-base has a new version (geolab-base/CHANGELOG.md),
+                set GEOLAB_VERSION in .gitlab-ci.yml to it.
+          - [ ] Update geolab-gpu/CHANGELOG.md.
           EOF

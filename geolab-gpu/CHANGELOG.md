@@ -2,7 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## [0.1.0]
+## [0.10.2]
+
+geolab-gpu now has the same version as the geolab-base release it's built from (geolab-base 0.10.2), and that version is the image's release tag. Earlier test builds were published as 0.0.x and 0.1.0-beta.
 
 ### Added
 
