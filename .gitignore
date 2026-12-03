@@ -179,6 +179,3 @@ docs/.DS_Store
 
 # Trivy vulnerability scan output
 trivy*
-
-# Internal deployment guide, kept out of the repository
-DEPLOY.md
