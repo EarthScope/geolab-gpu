@@ -91,7 +91,6 @@ The script clones EarthScope/GeoLab from GitHub itself; `--ref` picks another br
 | Path | What it is |
 | --- | --- |
 | `geolab-gpu/` | The image: `Dockerfile`, package lists (`environment.yml`, `conda-lock.yml`, `virtual-packages.yml`, `requirements.txt`, `apt.txt`), `start` (the container's entrypoint), tests (`test_notebook.ipynb`, `test_helpers.py`, `test_gpu.py`), `CHANGELOG.md`, and the full guide (`README.md`). The build copies this whole folder into the image. |
-| `DEPLOY.md` | Internal guide: setting up the GitHub repo, the GitLab mirror and CI, and cutting a release of the official image. |
 | `tools/` | The `geolab-base` sync script and its state, kept outside `geolab-gpu/` so they don't end up in the image. |
 | `.github/workflows/` | The weekly `geolab-base` sync. |
 | `.gitlab-ci.yml` | EarthScope's CI configuration that builds and publishes the image. `GEOLAB_VERSION` there is both the version built into the image and its release tag, and matches the geolab-base version. |
