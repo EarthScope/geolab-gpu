@@ -141,6 +141,22 @@ def _numba_cuda_compiles(m):
     assert ptx
 
 
+def _stop_server_smoke(m):
+    # requirements.txt pins 0.3.0, whose Stop Server button clears
+    # ~/.cache/sessions through the package's server extension (it also
+    # serves the GEOLAB_VERSION label). Check the version, that the
+    # extension's handlers import, and that its install enabled it.
+    from packaging.version import Version
+    assert Version(m.__version__) >= Version('0.3.0'), \
+        f'jupyterlab-topbar-stop-server {m.__version__} is older than 0.3.0'
+    m._jupyter_labextension_paths()
+    importlib.import_module(f'{m.__name__}.handlers').setup_handlers
+    config = Path(sys.prefix) / 'etc' / 'jupyter' / 'jupyter_server_config.d' / f'{m.__name__}.json'
+    assert config.exists(), f'server extension not enabled: no {config}'
+    assert json.loads(config.read_text())['ServerApp']['jpserver_extensions'][m.__name__], \
+        f'server extension disabled in {config}'
+
+
 def _sidecar_smoke(m):
     from sidecar import Sidecar  # noqa: F401
 
@@ -293,7 +309,7 @@ CHECKS = [
         _py('earthscopestraintools'),
         # Jupyter add-ons
         _py('jupyterlab_jupyterbook_navigation'),
-        _py('jupyterlab_topbar_stop_server', lambda m: m._jupyter_labextension_paths(),
+        _py('jupyterlab_topbar_stop_server', _stop_server_smoke,
             alias='jupyterlab-topbar-stop-server'),
         # Visualization & data frames
         _py('altair', lambda m: m.Chart()),

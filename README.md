@@ -76,12 +76,13 @@ To check the build, run the image, open `test_notebook.ipynb` in JupyterLab, and
 
 ## Keeping in sync with geolab-base
 
-This image's `Dockerfile`, `environment.yml`, `requirements.txt`, and `apt.txt` start from `geolab-base`'s (in [EarthScope/GeoLab](https://github.com/EarthScope/GeoLab)), with the GPU additions kept in fixed places. `tools/sync_geolab_base.py` applies new `geolab-base` changes to them and keeps the GPU additions; `tools/geolab-base-ref` records the `geolab-base` commit they were last synced with. To sync, with a clone of EarthScope/GeoLab next to this repository:
+This image's `Dockerfile`, `environment.yml`, `requirements.txt`, and `apt.txt` start from `geolab-base`'s (in [EarthScope/GeoLab](https://github.com/EarthScope/GeoLab)), with the GPU additions kept in fixed places. `tools/sync_geolab_base.py` applies new `geolab-base` changes to them and keeps the GPU additions; `tools/geolab-base-ref` records the `geolab-base` commit they were last synced with. To sync with the current [geolab-base on GeoLab's `main`](https://github.com/EarthScope/GeoLab/tree/main/geolab-base):
 
 ```shell
-git -C ../GeoLab fetch origin
-python tools/sync_geolab_base.py --base-repo ../GeoLab --ref origin/main --lock
+python tools/sync_geolab_base.py --lock
 ```
+
+The script clones EarthScope/GeoLab from GitHub itself; `--ref` picks another branch, tag, or commit, and `--base-repo` uses a local clone instead.
 
 `.github/workflows/sync-geolab-base.yml` runs the same sync weekly on GitHub and pushes the result to a `sync/geolab-base-<commit>` branch, with a link to open a pull request from it in the run's summary. See "Keeping in sync with geolab-base" in `geolab-gpu/README.md` for how conflicts are handled.
 

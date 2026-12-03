@@ -424,12 +424,13 @@ The `Dockerfile` needs the same care. Every instruction in `geolab-base`'s `Dock
 - If both sides only added lines at the same place (e.g. `geolab-base` adds a package at the end of a list that this image also adds to), both are kept, `geolab-base`'s first.
 - If both sides changed the same lines (e.g. `geolab-base` pins `numpy`, which this image already pins), the file is left with conflict markers showing all three versions (this image's, `geolab-base`'s before, and `geolab-base`'s after) to resolve by hand.
 
-To sync by hand, from the repository root, with a clone of EarthScope/GeoLab next to this repository:
+To sync by hand, from the repository root:
 
 ```shell
-git -C ../GeoLab fetch origin
-python tools/sync_geolab_base.py --base-repo ../GeoLab --ref origin/main --lock
+python tools/sync_geolab_base.py --lock
 ```
+
+By default the script clones EarthScope/GeoLab from GitHub into a temporary directory and syncs to its `main` branch, so it always reads the current [geolab-base](https://github.com/EarthScope/GeoLab/tree/main/geolab-base). `--ref` picks another GeoLab branch, tag, or commit (e.g. `--ref 0.10.2`). To use a local clone instead (for example, to try out unpushed geolab-base changes), pass `--base-repo ../GeoLab`; it needs history back to the recorded commit, and you fetch it yourself.
 
 `--lock` regenerates `conda-lock.yml` if `environment.yml` changed (needs `conda-lock`). The build installs from `conda-lock.yml`, not `environment.yml`, so this is required after any `environment.yml` change. Without `--lock`, or after resolving conflicts in `environment.yml`, regenerate it from `geolab-gpu/` yourself (see [Regenerate conda-lock.yml](#regenerate-conda-lockyml)).
 
@@ -607,7 +608,7 @@ python -m pip index versions #PackageName (e.g., seisbench)
 | Add a pip association/location package | `requirements.txt` (check it's not on conda-forge first) |
 | Add a source-built association/location tool | `Dockerfile`, the `RUN` block that builds REAL/NonLinLoc/HypoDD/HypoInverse |
 | Check the association/location tools installed | Run the `## Phase association & location` cell in `test_notebook.ipynb` |
-| Pick up a new geolab-base release | `python tools/sync_geolab_base.py --base-repo ../GeoLab --ref origin/main --lock`, or the branch the weekly sync pushes (see [Keeping in sync with geolab-base](#keeping-in-sync-with-geolab-base)) |
+| Pick up a new geolab-base release | `python tools/sync_geolab_base.py --lock`, or the branch the weekly sync pushes (see [Keeping in sync with geolab-base](#keeping-in-sync-with-geolab-base)) |
 
 ## Getting a Personal Access Token (for GHCR)
 

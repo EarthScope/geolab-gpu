@@ -18,10 +18,14 @@ the image, so this script and its state live in tools/ instead.
 Usage (from anywhere in this repo):
     python tools/sync_geolab_base.py [--base-repo PATH] [--ref REF] [--lock]
 
-    --base-repo  a clone of EarthScope/GeoLab with history back to the
-                 recorded commit (default: ../GeoLab next to this repo)
+    --base-repo  a local clone of EarthScope/GeoLab with history back to
+                 the recorded commit (default: none; EarthScope/GeoLab
+                 is cloned from GitHub into a temporary directory, so the
+                 sync always reads the current github.com/EarthScope/
+                 GeoLab/tree/main/geolab-base)
     --ref        the geolab-base commit, branch, or tag to sync to
-                 (default: origin/main; run `git fetch` there first)
+                 (default: origin/main; with --base-repo, run `git
+                 fetch` there first)
     --lock       regenerate geolab-gpu/conda-lock.yml if environment.yml
                  changed (needs conda-lock; without --lock, the command
                  to run is printed instead)
@@ -39,6 +43,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+BASE_URL = "https://github.com/EarthScope/GeoLab.git"
 GPU_DIR = ROOT / "geolab-gpu"
 REF_FILE = ROOT / "tools" / "geolab-base-ref"
 BASE_DIR = "geolab-base"
@@ -113,11 +118,25 @@ def write_github_output(**values):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--base-repo", type=Path, default=ROOT.parent / "GeoLab")
+    parser.add_argument("--base-repo", type=Path)
     parser.add_argument("--ref", default="origin/main")
     parser.add_argument("--lock", action="store_true")
     args = parser.parse_args()
 
+    if args.base_repo is not None:
+        return sync(args)
+    with tempfile.TemporaryDirectory() as tmp:
+        # Blobless: the full commit history (needed to find the recorded
+        # commit), but file contents are only downloaded for the few
+        # files `git show` reads.
+        print(f"Cloning {BASE_URL}...")
+        subprocess.run(["git", "clone", "--quiet", "--filter=blob:none", "--no-checkout",
+                        BASE_URL, tmp], check=True)
+        args.base_repo = Path(tmp)
+        return sync(args)
+
+
+def sync(args):
     old = REF_FILE.read_text().strip()
     old = resolve(args.base_repo, old)
     new = resolve(args.base_repo, args.ref)
