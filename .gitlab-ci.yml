@@ -19,6 +19,20 @@ include:
   - DOCKERFILE_RELPATH: "geolab-gpu"
     DOCKER_EXTRA_OPTIONS: "--build-arg IMAGE_AUTHORS=geolab@earthscope.org --build-arg PYTHON_VERSION=3.12 --build-arg GEOLAB_VERSION=${GEOLAB_VERSION}"
 
+build/feature:
+  timeout: 2 hours
+  extends: .build/feature
+  parallel:
+    matrix:
+      !reference [.images_matrix]
+
+build/rc:
+  timeout: 2 hours
+  extends: .build/rc
+  parallel:
+    matrix:
+      !reference [.images_matrix]
+
 # The release job tags the image built from main with RELEASE_VERSION and
 # doesn't rebuild it, so the version recorded inside the image
 # (GEOLAB_VERSION) has to be known when it's built. Both come from
