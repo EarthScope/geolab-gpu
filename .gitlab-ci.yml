@@ -39,7 +39,8 @@ variables:
   # geolab-gpu has the same version as the geolab-base release it's
   # synced with (geolab-base/CHANGELOG.md in EarthScope/GeoLab). Change
   # it when a geolab-base sync brings in a new geolab-base version.
-  GEOLAB_VERSION: "0.10.2"
+  GEOLAB_VERSION: "0.10.3"
   CONTAINER_REGISTRY_PLATFORM: "AWS-PUB"
   DOCKERFILE_RELPATH_IS_IMAGE_NAME: "true"
   GITLAB_HOSTED_RUNNER_SIZE: "saas-linux-medium-amd64"
+  JOB_DURATION: 7200
