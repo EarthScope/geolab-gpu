@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.10.3]
+
+### Changed
+
+- sync with geolab-base 0.10.3 (EarthScope/GeoLab ddc5ec1). geolab-gpu already had its changes:
+  - the jupyterlab-topbar-stop-server==0.3.0 pin, already in requirements.txt
+  - a smoke-test step at the end of the build, which runs test_notebook.py. geolab-base's new step, which runs test_image.py, is left out: geolab-gpu has no test_image.py
+- set JOB_DURATION to 7200 in .gitlab-ci.yml, so the CI job's AWS role credentials last 2 hours instead of 1, long enough for the GPU image build
+
 ## [0.10.2]
 
 geolab-gpu now has the same version as the geolab-base release it's built from (geolab-base 0.10.2), and that version is the image's release tag. Earlier test builds were published as 0.0.x and 0.1.0-beta.
