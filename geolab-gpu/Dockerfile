@@ -125,6 +125,18 @@ RUN mamba remove -n base -y conda-lock gitpython dulwich virtualenv \
         "pip>=26.2.0" "setuptools>=83" \
     && mamba clean -yaf
 
+# ── Smoke tests ───────────────────────────────────────────────────
+# Run test_image.py (copied to ${HOME} with the rest of this folder)
+# against the finished image, so a broken package or a dropped
+# security fix fails the build and the image is never pushed.
+# The tests run with HOME set to a temporary folder, removed in the
+# same step, so the config and cache files that packages write on
+# import (matplotlib, pint, gmt, jupyter, ...) don't end up in the image.
+RUN mkdir -p /tmp/smoke-home \
+    && HOME=/tmp/smoke-home PYTHONDONTWRITEBYTECODE=1 \
+       python -m pytest -p no:cacheprovider -q ${HOME}/test_image.py \
+    && rm -rf /tmp/smoke-home
+
 # Must exactly match the driver already loaded on the target GPU
 # host -- see the note at the top of this file. Override at build
 # time with --build-arg NVIDIA_DRIVER_VERSION=<version> if it differs,

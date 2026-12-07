@@ -8,10 +8,16 @@ earthscopestraintools
 
 # --- Jupyter add-ons ---
 jupyterlab_jupyterbook_navigation
+<<<<<<< geolab-gpu/requirements.txt
 # Stop Server button and GEOLAB_VERSION label in the top bar. 0.3.0's
 # button also clears ~/.cache/sessions, through the package's Jupyter
 # server extension, before the server stops.
 jupyterlab-topbar-stop-server==0.3.0
+||||||| geolab-base@2428e869
+jupyterlab-topbar-stop-server
+=======
+jupyterlab-topbar-stop-server==0.3.0
+>>>>>>> geolab-base@ddc5ec19
 
 # --- Geophysics ---
 
